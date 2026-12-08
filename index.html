@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>一键换装 · AI Outfit Swap</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">✦</span>
+      <div>
+        <h1>一键换装</h1>
+        <p>上传人像 + 服装图，接入任意大模型，一键生成上身效果</p>
+      </div>
+    </div>
+    <button id="openSettings" class="ghost">⚙ 模型设置</button>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <h2>① 人物照片</h2>
+      <label class="drop" id="personDrop">
+        <input type="file" accept="image/*" id="personInput" hidden />
+        <img id="personPreview" alt="" />
+        <span class="hint">点击或拖拽上传<br /><small>建议正面全身/半身照</small></span>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>② 服装图片</h2>
+      <label class="drop" id="garmentDrop">
+        <input type="file" accept="image/*" id="garmentInput" hidden />
+        <img id="garmentPreview" alt="" />
+        <span class="hint">点击或拖拽上传<br /><small>平铺图 / 白底图效果最好</small></span>
+      </label>
+      <div class="row">
+        <select id="garmentType">
+          <option value="auto">自动识别部位</option>
+          <option value="top">上衣</option>
+          <option value="bottom">下装</option>
+          <option value="dress">连衣裙 / 套装</option>
+          <option value="outer">外套</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card result">
+      <h2>③ 换装结果</h2>
+      <div class="output" id="output">
+        <img id="resultImg" alt="" />
+        <div class="placeholder" id="placeholder">结果会显示在这里</div>
+        <div class="loading" id="loading"><div class="spinner"></div><span id="loadingText">生成中…</span></div>
+      </div>
+      <div class="row">
+        <a id="downloadBtn" class="ghost disabled" download="outfit-swap.png">⬇ 下载</a>
+        <span id="badge" class="badge"></span>
+      </div>
+    </section>
+  </main>
+
+  <section class="card controls">
+    <label class="full">补充要求（可选）
+      <input id="extraPrompt" placeholder="例如：保持原裤子不变，衣服敞开穿，袖子挽起" />
+    </label>
+    <div class="actions">
+      <button id="sampleBtn" class="ghost">载入示例图</button>
+      <button id="swapBtn" class="primary">✨ 一键换装</button>
+    </div>
+    <p class="status" id="status"></p>
+  </section>
+
+  <footer>
+    当前模型：<b id="providerLabel"></b> · API Key 只保存在你的浏览器本地（localStorage），不会上传到任何第三方。
+  </footer>
+
+  <!-- Settings dialog -->
+  <dialog id="settings">
+    <form method="dialog" class="settings">
+      <h2>模型设置</h2>
+      <label>接入方式
+        <select id="provider">
+          <option value="demo">演示模式（无需 Key）</option>
+          <option value="openai_images">OpenAI 兼容 · 图像编辑接口 /images/edits</option>
+          <option value="openai_chat">OpenAI 兼容 · 多模态对话接口 /chat/completions（OpenRouter 等）</option>
+          <option value="gemini">Google Gemini（图像生成）</option>
+          <option value="custom">自定义 HTTP 接口（任意模型）</option>
+        </select>
+      </label>
+
+      <div data-for="openai_images openai_chat gemini custom">
+        <label>API Key <input id="apiKey" type="password" placeholder="sk-..." autocomplete="off" /></label>
+      </div>
+      <div data-for="openai_images openai_chat">
+        <label>Base URL <input id="baseUrl" placeholder="https://api.openai.com/v1" /></label>
+      </div>
+      <div data-for="openai_images openai_chat gemini">
+        <label>模型名 <input id="model" placeholder="gpt-image-1" /></label>
+      </div>
+      <div data-for="openai_images">
+        <label>输出尺寸 <input id="size" placeholder="1024x1536" /></label>
+      </div>
+
+      <div data-for="custom" class="custom">
+        <label>请求地址 URL <input id="customUrl" placeholder="https://your-model.example.com/v1/tryon" /></label>
+        <label>请求头 Headers（JSON）
+          <textarea id="customHeaders" rows="3"></textarea>
+        </label>
+        <label>请求体模板 Body（JSON，可用占位符）
+          <textarea id="customBody" rows="7"></textarea>
+        </label>
+        <label>结果图片字段路径 <input id="customPath" placeholder="data.0.b64_json" /></label>
+        <p class="tip">占位符：<code>{{prompt}}</code> <code>{{person_base64}}</code> <code>{{garment_base64}}</code>
+          <code>{{person_data_url}}</code> <code>{{garment_data_url}}</code> <code>{{api_key}}</code> <code>{{model}}</code>。
+          结果字段可以是 base64、data URL 或图片链接，程序会自动识别。</p>
+      </div>
+
+      <div data-for="openai_images openai_chat gemini custom">
+        <label>CORS 代理（可选） <input id="proxy" placeholder="留空直连；本地运行 node server.js 时填 /proxy" /></label>
+      </div>
+
+      <label>换装提示词模板
+        <textarea id="promptTpl" rows="4"></textarea>
+      </label>
+
+      <div class="actions">
+        <button value="reset" id="resetBtn" class="ghost" type="button">恢复默认</button>
+        <button value="ok" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="providers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
